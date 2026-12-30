@@ -4,7 +4,7 @@
 // app.js (the rest) show the pages and speak. Copyright (C) 2026 Carol and Josh (jhdrummer3).
 "use strict";
 const CG = (() => {
-  const NAME = "Fun Words", VERSION = "1.2.0";
+  const NAME = "Fun Words", VERSION = "1.3.0";
   const DAYS = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
   const MONTHS = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
   const KINDS = [["greeting", "Greeting"], ["saying", "Funny saying"], ["quote", "Quote"], ["verse", "Bible verse of the day"], ["joke", "Joke"]];
@@ -18,8 +18,8 @@ const CG = (() => {
 
   // What you hear by itself when the app starts: one box for each.
   const HEAR = [["hello", "Hear good morning, with the day and the date"], ["greeting", "Hear the greeting"], ["saying", "Hear the funny saying"], ["quote", "Hear the quote"], ["verse", "Hear the Bible verse of the day"], ["joke", "Hear the joke"]];
-  const SETTINGS = { name: "", talk: "auto", rate: 1, large: false, contrast: false }; for (const [k] of HEAR) SETTINGS["hear_" + k] = true;
-  const OPTIONS = { talk: ["auto", "voice", "off"], rate: [0.7, 0.85, 1, 1.2, 1.5, 1.8, 2.2] };
+  const SETTINGS = { name: "", count: "1", talk: "auto", rate: 1, large: false, contrast: false }; for (const [k] of HEAR) SETTINGS["hear_" + k] = true;
+  const OPTIONS = { count: ["1", "2", "3", "4", "all"], talk: ["auto", "voice", "off"], rate: [0.7, 0.85, 1, 1.2, 1.5, 1.8, 2.2] };
   function clean(s) {
     const o = s && typeof s === "object" ? s : {}, S = Object.assign({}, SETTINGS), r = o.S || {};
     for (const k in SETTINGS) if (typeof SETTINGS[k] === "boolean" && typeof r[k] === "boolean") S[k] = r[k];
@@ -29,7 +29,9 @@ const CG = (() => {
     if (typeof r.name === "string") S.name = r.name.slice(0, 40);
     const told = {}; for (const [k] of KINDS) told[k] = Array.isArray(o.told && o.told[k]) ? o.told[k].filter(x => typeof x === "string") : [];
     const set = o.set && KINDS.every(([k]) => o.set[k] && first(o.set[k])) ? o.set : null;
-    return { S, told, set, day: typeof o.day === "string" ? o.day : "", part: String(o.part || "") };
+    // Whose turn it is: the day, the last one heard before that day, and the last one heard on it.
+    const t = o.turn && typeof o.turn === "object" ? o.turn : {}, kind = x => KINDS.some(([k]) => k === x) ? x : "", turn = { day: String(t.day || ""), after: kind(t.after), last: kind(t.last) };
+    return { S, told, set, turn, day: typeof o.day === "string" ? o.day : "", part: String(o.part || "") };
   }
   // plat: name, canStart (it can start by itself), starts() says if that is on, startLabel, canQuit, fresh (new lines at every start).
   // now and random are there for the tests.
@@ -71,9 +73,15 @@ const CG = (() => {
     return [{ text: "Joke: " + s.joke[0], gap: 1500 }, { text: s.joke[1], gap: 300 }];
   }
   const everything = G => [{ text: hello(G), gap: 200 }].concat(...KINDS.map(([k]) => lines(G, k)));
+  // The checked ones take turns: so many each day, and the next ones the day after. On the same day it stays the same.
+  function todays(G) {
+    const t = G.store.turn, day = dayOf(G.now()), all = KINDS.map(([k]) => k); if (t.day !== day) { t.after = t.last; t.day = day; G.dirty = true; }
+    const from = all.indexOf(t.after) + 1, row = all.slice(from).concat(all.slice(0, from)).filter(k => G.S["hear_" + k]), now = G.S.count === "all" ? row : row.slice(0, Number(G.S.count));
+    if (now.length && t.last !== now[now.length - 1]) { t.last = now[now.length - 1]; G.dirty = true; } return now;
+  }
   // What the app says by itself when it opens.
   function opening(G, login) {
-    const read = [].concat(...HEAR.filter(([k]) => G.S["hear_" + k]).map(([k]) => k === "hello" ? [{ text: hello(G), gap: 200 }] : lines(G, k)));
+    const now = todays(G), read = [].concat(...HEAR.filter(([k]) => k === "hello" ? G.S.hear_hello : now.includes(k)).map(([k]) => k === "hello" ? [{ text: hello(G), gap: 200 }] : lines(G, k)));
     return read.length ? [{ read, login: !!login }] : [];
   }
 
@@ -82,7 +90,7 @@ const CG = (() => {
     "They are different every time. Nothing comes twice until you have heard them all.",
     "Keys: R reads it all. N brings new ones. 1 to 5 read one of them: 1 greeting, 2 funny saying, 3 quote, 4 Bible verse, 5 joke. S is settings. F1 is this help.",
     "Escape stops the reading. Escape again goes back, or closes the app. If your screen reader is reading, Control stops it.",
-    "In Settings, check the boxes for what you want to hear when it starts. What you leave out is still on the page, and R still reads it all.",
+    "In Settings, check the boxes for what you want to hear when it starts, and choose how many you want each day. They take turns: if you check all and choose one a day, you hear one today, the next one tomorrow, and so on. Good morning does not take turns; when it is checked, you hear it every time. What you leave out is still on the page, and R still reads it all.",
     "To stop it from starting when you log in, open Settings too.",
     "It works without the internet, and what you hear stays on your device."
   ];
@@ -95,6 +103,7 @@ const CG = (() => {
       if (P.canStart) items.push({ t: "check", act: "start", label: P.startLabel || "Start when I log in", value: !!P.starts() });
       items.push({ t: "text", text: "What do you want to hear when " + (P.canStart && P.name !== "android" ? "you start your computer" : "the app opens") + "? Check the boxes." });
       for (const [k, label] of HEAR) items.push({ t: "check", act: "set:hear_" + k, label, value: G.S["hear_" + k] });
+      items.push({ t: "choose", act: "set:count", label: "How many to hear each day", value: G.S.count, options: [["1", "One, and the next one tomorrow"], ["2", "Two, and the next two tomorrow"], ["3", "Three, and the next three tomorrow"], ["4", "Four, and the next four tomorrow"], ["all", "All that I checked, every day"]] });
       items.push({ t: "entry", id: "name", act: "set:name", label: "Your name, for the hello (you can leave it empty)", value: G.S.name });
       items.push({ t: "choose", act: "set:talk", label: "Who reads", value: G.S.talk, options: [["auto", "My screen reader if it is on, otherwise the app"], ["voice", "Always the app's voice"], ["off", "Nobody"]] },
         { t: "choose", act: "set:rate", label: "Speed of the app's voice", value: G.S.rate, options: [[0.7, "Very slow"], [0.85, "Slow"], [1, "Normal"], [1.2, "A little faster"], [1.5, "Fast"], [1.8, "Very fast"], [2.2, "Fastest"]] },
@@ -132,5 +141,5 @@ const CG = (() => {
     const a = { r: "read", n: "new", s: "page:settings" }[k]; return a ? act(G, a) : null;
   }
   const cardName = it => it.head + ". " + small(it.text) + (it.sub ? " " + (it.id === "verse" ? sayRef(it.sub) + "." : it.id === "quote" ? "From " + it.sub + "." : it.sub) : "");
-  return { NAME, VERSION, KINDS, LISTS, newApp, deal, view, act, key, opening, everything, lines, hello, sayRef, cardName, mark };
+  return { NAME, VERSION, KINDS, LISTS, newApp, deal, view, act, key, opening, todays, everything, lines, hello, sayRef, cardName, mark };
 })();

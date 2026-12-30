@@ -24,6 +24,8 @@ The newest lines come first. Some of the quotes, verses and jokes are also in ou
 - To switch it off: Settings, Start when I log in. An update never switches it on again.
 - In Settings, check the boxes for what you want to hear when it starts: good morning with the date, the greeting,
   the funny saying, the quote, the Bible verse, the joke. Everybody who logs in to the computer has their own choice.
+- They also choose how many they hear each day, and what they checked takes turns. With everything checked and one a
+  day, they hear one of them today, the next one tomorrow, and so on. Or all of them every day.
 - Android does not let an app open itself. You can switch on a notification that comes when the phone has been
   turned on; touch it to open the app. A web page cannot start by itself.
 

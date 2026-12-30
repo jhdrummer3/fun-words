@@ -29,7 +29,7 @@ for (const [h, part] of [[3, "evening"], [4, "morning"], [11, "morning"], [12, "
 const at = h => ({ name: "linux", now: () => new Date(2027, 1, 3, h), canQuit: true, canStart: true, starts: () => true }), A = CG.newApp(null, at(8)), B = CG.newApp(JSON.parse(JSON.stringify(A.store)), at(9)), C = CG.newApp(JSON.parse(JSON.stringify(A.store)), at(18));
 assert.deepStrictEqual(A.store.set, B.store.set); assert.notDeepStrictEqual(A.store.set, C.store.set);
 const old = A.store.set, ev = CG.key(A, "n"); assert(ev[0].read.length === 6); for (const k in all) assert.notDeepStrictEqual(old[k], A.store.set[k]);
-A.S.name = "Josh"; assert(CG.hello(A).startsWith("Good morning, Josh.")); assert(CG.opening(A, true)[0].read.length === 7); 
+A.S.name = "Josh"; assert(CG.hello(A).startsWith("Good morning, Josh.")); CG.act(A, "set:count", "all"); assert(CG.opening(A, true)[0].read.length === 7); 
 // Every choice of boxes: exactly what is checked is read, in the same order, and it is kept.
 const BOX = ["hello", "greeting", "saying", "quote", "verse", "joke"], START = { hello: /^Good /, saying: /^Funny saying: /, quote: /^Quote: /, verse: /^Bible verse of the day: /, joke: /^Joke: / };
 CG.act(A, "page:settings"); for (let m = 0; m < 64; m++) {
@@ -37,9 +37,20 @@ CG.act(A, "page:settings"); for (let m = 0; m < 64; m++) {
   const said = r[0].read.map(l => l.text); if (want.includes("joke")) assert.strictEqual(said.pop(), Z.store.set.joke[1]); assert.strictEqual(said.length, want.length); want.forEach((k, i) => assert(k === "greeting" ? said[i] === Z.store.set.greeting : START[k].test(said[i]), k + ": " + said[i]));
   assert(CG.everything(Z).length === 7);
 }
+// Taking turns: so many a day, the next ones the day after, the same ones all day, and nobody is left out.
+const ALL5 = BOX.slice(1); let kept = null, days = 0;
+const start = (d, h) => { const G = CG.newApp(kept, { name: "linux", now: () => new Date(2027, 0, d, h), fresh: true, canStart: true, starts: () => true }), r = CG.opening(G, true); kept = JSON.parse(JSON.stringify(G.store)); const s = r.length ? r[0].read.map(l => l.text) : []; return { G, kinds: ALL5.filter(k => k === "greeting" ? s.includes(G.store.set.greeting) : s.some(t => START[k].test(t))) }; };
+for (let d = 1; d <= 10; d++) assert.deepStrictEqual(start(d, 8).kinds, [ALL5[(d - 1) % 5]]);   // all checked, one a day: the first setting
+for (let m = 1; m < 32; m++) for (const count of ["1", "2", "3", "4", "all"]) {
+  const mine = ALL5.filter((k, i) => m >> i & 1), n = count === "all" ? mine.length : Math.min(+count, mine.length), times = {}; kept = { S: Object.assign({ count }, ...ALL5.map((k, i) => ({ ["hear_" + k]: !!(m >> i & 1) }))) }; let before = [];
+  for (let d = 1; d <= mine.length * 2; d++) { const a = start(d * 2, 8).kinds, b = start(d * 2, 19).kinds; days++; assert.deepStrictEqual(a, b, "the same ones all day"); assert(a.length === n && a.every(k => mine.includes(k))); a.forEach(k => { times[k] = (times[k] || 0) + 1; }); if (mine.length >= 2 * n) assert(!a.some(k => before.includes(k)), "different the next day"); before = a; }
+  assert(mine.every(k => times[k] === 2 * n), "everyone has the same number of turns: " + JSON.stringify(times));
+}
+kept = null; start(1, 8); kept.S.hear_saying = false; assert.deepStrictEqual(start(2, 8).kinds, ["quote"]); kept.S.count = "2"; assert.deepStrictEqual(start(2, 9).kinds, ["quote", "verse"]); assert.deepStrictEqual(start(3, 9).kinds, ["greeting", "joke"]);   // changed on the way
+console.log("Taking turns: " + days + " days OK.");
 CG.act(A, "page:home"); const from = login => BOX.filter(k => CG.newApp({ S: { login } }, at(8)).S["hear_" + k]).join(); assert(from("off") === "" && from("hello") === "hello,greeting" && from("all") === BOX.join() && from(undefined) === BOX.join());
 CG.key(A, "s"); assert(CG.view(A).id === "settings" && CG.key(A, "n") === null); CG.key(A, "escape"); assert(CG.view(A).id === "home"); assert(CG.key(A, "escape", true)[0].quiet && !CG.key(A, "escape", true)[0].quit && CG.key(A, "escape")[0].quit);
-for (const bad of [null, 5, "x", {}, { S: 3 }, { told: { joke: 4 } }, { set: { joke: 1 } }, { S: { rate: "fast", name: 7 } }]) CG.view(CG.newApp(bad, at(8)));
+for (const bad of [null, 5, "x", {}, { S: 3 }, { told: { joke: 4 } }, { set: { joke: 1 } }, { S: { rate: "fast", name: 7, count: 9 }, turn: { after: "x" } }, { turn: 4 }]) CG.view(CG.newApp(bad, at(8)));
 if (process.argv[2]) {
   const B66 = "Genesis Exodus Leviticus Numbers Deuteronomy Joshua Judges Ruth 1_Samuel 2_Samuel 1_Kings 2_Kings 1_Chronicles 2_Chronicles Ezra Nehemiah Esther Job Psalm Proverbs Ecclesiastes Song_of_Solomon Isaiah Jeremiah Lamentations Ezekiel Daniel Hosea Joel Amos Obadiah Jonah Micah Nahum Habakkuk Zephaniah Haggai Zechariah Malachi Matthew Mark Luke John Acts Romans 1_Corinthians 2_Corinthians Galatians Ephesians Philippians Colossians 1_Thessalonians 2_Thessalonians 1_Timothy 2_Timothy Titus Philemon Hebrews James 1_Peter 2_Peter 1_John 2_John 3_John Jude Revelation".split(" ").map(b => b.replace(/_/g, " "));
   const T = {}; for (const l of require("zlib").gunzipSync(fs.readFileSync(process.argv[2])).toString().split("\n")) { const p = l.split("\t"); if (p.length === 4) T[B66[p[0] - 1] + " " + p[1] + ":" + p[2]] = p[3].replace(/\u2019/g, "'"); }
