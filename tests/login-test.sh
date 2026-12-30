@@ -36,6 +36,7 @@ case $CASE in voice|oldoff) mkdir -p "$O" "$HOME/.config/autostart"; echo yes > 
 [ "$CASE" != voice ] || printf '[Desktop Entry]\nType=Application\nName=old\nExec=touch %s/old-started\n' "$HOME" > "$HOME/.config/autostart/org.sona.RiseAndGrin.desktop"
 BP_NO_NIX=1 bash "$SRC/scripts/build-linux.sh" > "$HOME/install" 2>&1 || { cat "$HOME/install"; exit 1; }
 case $CASE in
+  some) touch "$HOME/reader-runs"; python3 "$STANDINS/../reader.py" 1 & READER=$!; mkdir -p "$HOME/.config/fun-words"; echo '{"S":{"hear_hello":false,"hear_greeting":false,"hear_saying":false,"hear_quote":false}}' > "$HOME/.config/fun-words/save.json" ;;
   reader) touch "$HOME/reader-runs"; python3 "$STANDINS/../reader.py" 3 & READER=$! ;;
   quiet) mkdir -p "$HOME/.config/fun-words"; echo '{"S":{"login":"off"}}' > "$HOME/.config/fun-words/save.json" ;;
   off) "$HOME/.local/bin/fun-words" --set-start off; BP_NO_NIX=1 bash "$SRC/scripts/build-linux.sh" > "$HOME/install" 2>&1 ;;   # an update after that
@@ -48,7 +49,7 @@ P=$(gdbus call --session --dest org.freedesktop.DBus --object-path /org/freedesk
 ONE
 chmod +x "$T/one.sh"
 PIDS=()
-for c in reader voice quiet off oldoff; do
+for c in reader voice quiet off oldoff some; do
   H="$T/$c"; mkdir -p "$H/home" "$H/run"; chmod 700 "$H/run"
   env -i PATH="$T/bin:$PATH" GI_TYPELIB_PATH="${GI_TYPELIB_PATH:-}" XDG_DATA_DIRS="${XDG_DATA_DIRS:-}" LANG=C.UTF-8 HOME="$H/home" XDG_RUNTIME_DIR="$H/run" XDG_CONFIG_HOME="$H/home/.config" XDG_CONFIG_DIRS="$T/none" \
     DISPLAY="$D" NO_AT_BRIDGE=1 SRC="$SRC" STANDINS="$T/bin" CASE=$c BP_SETTLE=2 BP_NO_READER=2 timeout 60 dbus-run-session -- "$T/one.sh" & PIDS+=($!)
@@ -74,6 +75,8 @@ must("true" in text("quiet", "runs") and text("quiet", "voice") == "", "with rea
 must("false" in text("off", "runs") and not os.path.exists(f"{T}/off/home/.config/autostart/org.sona.FunWords.desktop"), "switched off in the settings: it does not start, not even after an update")
 must(", Josh." in text("voice", "voice") and not os.path.exists(f"{T}/voice/home/old-started") and not os.path.exists(f"{T}/voice/home/.config/rise-and-grin"), "coming from Rise and Grin: the old one is gone, and the name moved along")
 must("false" in text("oldoff", "runs"), "coming from Rise and Grin with the start switched off: it stays off")
-for c in ("reader", "voice", "quiet"): must("true" in text(c, "runs") and "JS ERROR" not in text(c, "log"), c + ": the log-in started it, without errors")
+some = [json.loads(l)["text"] for l in text("some", "reader").splitlines()]
+must(len(some) == 1 and re.fullmatch(r"Bible verse of the day: .+ Joke: .+", some[0], re.S) and "Quote:" not in some[0], "with only the verse and the joke checked: only those two are read")
+for c in ("reader", "voice", "quiet", "some"): must("true" in text(c, "runs") and "JS ERROR" not in text(c, "log"), c + ": the log-in started it, without errors")
 print("LOGIN " + ("OK" if not bad else "NOT OK")); sys.exit(1 if bad else 0)
 PY

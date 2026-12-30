@@ -22,7 +22,8 @@ The newest lines come first. Some of the quotes, verses and jokes are also in ou
 - Linux and Windows: it is switched on when you install it. The window opens as soon as you log in. If a screen
   reader is starting too, Fun Words waits until it is ready, so there are never two voices at once.
 - To switch it off: Settings, Start when I log in. An update never switches it on again.
-- In Settings you also choose if it reads everything at log-in, only the greeting, or nothing.
+- In Settings, check the boxes for what you want to hear when it starts: good morning with the date, the greeting,
+  the funny saying, the quote, the Bible verse, the joke. Everybody who logs in to the computer has their own choice.
 - Android does not let an app open itself. You can switch on a notification that comes when the phone has been
   turned on; touch it to open the app. A web page cannot start by itself.
 

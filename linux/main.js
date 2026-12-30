@@ -87,7 +87,7 @@ for (let i = 1; i <= 5; i++) KEYS["KP_" + i] = String(i);
 class Win {
   constructor(app) {
     firstStart(); this.reader = !SILENT && screenReaderRunning();
-    this.G = CG.newApp(loadSave(), { name: "linux", canQuit: true, canStart: true, canLogin: true, fresh: LOGIN, starts });
+    this.G = CG.newApp(loadSave(), { name: "linux", canQuit: true, canStart: true, fresh: LOGIN, starts });
     this.speaker = new Speaker(); this.nodes = []; this.shownPv = 0; this.shape = ""; this.spoken = []; this.turn = 0; this.reading = false; this.quiet = true;
     this.win = new Gtk.ApplicationWindow({ application: app, title: CG.NAME, default_width: 860, default_height: 820, icon_name: APP_ID });
     this.css = new Gtk.CssProvider(); Gtk.StyleContext.add_provider_for_screen(Gdk.Screen.get_default(), this.css, Gtk.STYLE_PROVIDER_PRIORITY_APPLICATION);
@@ -128,6 +128,7 @@ class Win {
       if (e.quiet) this.hush();
       if (e.start !== undefined && !setStart(e.start)) this.tell("Sorry, that did not work. Install Fun Words first, then try again.");
       if (e.say) this.tell(e.say);
+      if ((e.checked || e.start !== undefined) && this.mode() === "voice") this.tell(e.checked || "Start when I log in, " + (starts() ? "on" : "off"));   // a screen reader says this by itself
       if (e.read) read = e;
       if (e.quit) { GLib.idle_add(GLib.PRIORITY_DEFAULT, () => { this.quit(); return false; }); }
     }
@@ -202,6 +203,7 @@ async function selfTest(w) {
   w.nodes[4].f.grab_focus(); must(/^Bible verse of the day\. .+ verse/.test(label()) && w.spoken[w.spoken.length - 1] === label(), "verse card: " + label());
   w.press("s"); must(w.shownId === "settings" && /^Settings\. Start when I log in, (on|off)$/.test(w.spoken[w.spoken.length - 1]), "settings: " + w.spoken[w.spoken.length - 1]); await shot("l2-settings");
   const start = node("start"); if (starts()) { must(/ --login$/m.test(readText(START)), "the start file"); start.set_active(false); must(!starts() && !exists(START), "start off"); start.set_active(true); must(starts(), "start on"); must(start.get_active(), "box checked"); } else print("SELFTEST note: not installed, so the start at log-in was not checked");
+  const box = node("set:hear_joke"); must(box.get_active(), "the joke is chosen at first"); box.set_active(false); must(!G.S.hear_joke && w.spoken[w.spoken.length - 1] === "Hear the joke, off", "a box is said: " + w.spoken[w.spoken.length - 1]); must(CG.opening(G, true)[0].read.length === 5, "the start leaves the joke out");
   node("set:name").set_text("Josh"); must(/^Good \w+, Josh\. /.test(CG.hello(G)), "name"); w.press("n"); must(w.shownId === "settings", "N does nothing here");
   node("set:rate").set_active_id("1.5"); must(G.S.rate === 1.5, "speed"); node("set:contrast").set_active(true); node("set:large").set_active(true); await shot("l3-contrast"); w.press("escape"); must(w.shownId === "home" && label() === "Settings", "back on Settings: " + label()); await shot("l4-contrast-home");
   w.press("f1"); must(w.shownId === "help", "help"); await shot("l5-help"); must(w.nodes.some(n => n.w.get_text && /Carol and Josh/.test(n.w.get_text())), "copyright"); w.press("escape"); must(JSON.parse(readText(SAVE)).S.name === "Josh", "saved");
