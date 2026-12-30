@@ -17,6 +17,13 @@ Nothing comes twice until you have heard all that fit. If you log in once a day,
 than a year, funny sayings about 200 days, and greetings about four months.
 The newest lines come first. Some of the quotes, verses and jokes are also in our app Sona Daily Wisdom.
 
+## Signing in
+
+The first time, Fun Words asks for your name. After that it says "Good morning, Josh", or good afternoon or good
+evening, and then what you chose to hear. If more people use the same computer, press W and let them sign in too. Then
+it asks who is here at every start: press the number of your name. Everybody has their own choices, turns and voice
+settings. It is only a name: there is no password, and it stays on your device. You can also go on without a name.
+
 ## Starting when you log in
 
 - Linux and Windows: it is switched on when you install it. The window opens as soon as you log in. If a screen
@@ -32,7 +39,7 @@ The newest lines come first. Some of the quotes, verses and jokes are also in ou
 ## Keys
 
 - R: read it all. N: new ones. 1 to 5: greeting, funny saying, quote, Bible verse, joke.
-- S: settings. F1: help. Escape: stop the reading, go back, or close.
+- S: settings. W: somebody else signs in. F1: help. Escape: stop the reading, go back, or close.
 - When your screen reader does the reading, its own key for silence stops it all, such as Control.
 
 ## Settings

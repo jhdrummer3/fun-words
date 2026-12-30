@@ -22,7 +22,9 @@ trap 'a emu kill >/dev/null 2>&1; sleep 2; kill $EPID 2>/dev/null; "$ADB" kill-s
 for _ in $(seq 60); do [ "$(a shell getprop sys.boot_completed 2>/dev/null | tr -d '\r')" = 1 ] && break; sleep 2; done
 P=com.carolweeks.funwords; a install -r mobile/android/build/FunWords.apk | tail -1
 dump() { a shell uiautomator dump /sdcard/u.xml >/dev/null 2>&1; a shell cat /sdcard/u.xml | tr '>' '\n'; }
-a shell am start -W -n $P/.MainActivity >/dev/null; sleep 3; a shell am force-stop $P; a logcat -c   # the voice is loaded now
+# The first time it asks for a name. This one goes on without.
+a shell am start -W -n $P/.MainActivity >/dev/null; sleep 9; S=$(dump); ASKED=$(grep -c 'class="android.widget.EditText"' <<< "$S")
+read -r x y x2 y2 <<< "$(grep -F 'text="Go on without a name"' <<< "$S" | grep -o 'bounds="[^"]*"' | head -1 | tr -c '0-9\n' ' ')"; [ -n "${y2:-}" ] && a shell input tap $(((x + x2) / 2)) $(((y + y2) / 2)); echo "asked for a name: $ASKED"; sleep 6; a shell am force-stop $P; a logcat -c   # the voice is loaded now
 a shell am start -W -n $P/.MainActivity | grep Status; sleep 16; N=$(a logcat -d | grep -c 'GoogleTTSServiceImpl: Synthesis request'); echo "pieces spoken at the start: $N"
 for _ in 1 2; do a shell input swipe 360 1000 360 300; sleep 1; done
 # Taps Settings until its page is really there: the page may still be moving when its place is read.
@@ -34,4 +36,4 @@ done
 BOXES=$(grep -c 'text="Hear' <<< "$S"); LIST=$(grep 'clickable="true"' <<< "$S" | grep -o 'How many to hear each day' | head -1); echo "boxes: $BOXES, list: $LIST"
 [ -n "$LIST" ] || grep -i -E "spinner|how many|tomorrow|each day|speed of|your name" <<< "$S" | cut -c1-420
 C=$(a logcat -d | grep -c 'FATAL EXCEPTION')
-[ "$N" -ge 2 ] && [ "$N" -le 5 ] && [ "$BOXES" -ge 6 ] && [ -n "$LIST" ] && [ "$C" = 0 ] && echo "ANDROID OK after $SECONDS s" || { echo "ANDROID NOT OK, crashes: $C"; exit 1; }
+[ "$ASKED" = 1 ] && [ "$N" -ge 2 ] && [ "$N" -le 5 ] && [ "$BOXES" -ge 6 ] && [ -n "$LIST" ] && [ "$C" = 0 ] && echo "ANDROID OK after $SECONDS s" || { echo "ANDROID NOT OK, crashes: $C"; exit 1; }
