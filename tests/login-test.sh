@@ -3,7 +3,8 @@
 # Rise and Grin. Copyright (C) 2026 Carol and Josh (jhdrummer3).
 # What happens at log-in on Linux: installs the app into private homes, and lets a real autostart program (dex)
 # start what is set to start, on a hidden screen. The screen reader and every voice are stand-ins that only write
-# down what they are told, so nothing is heard, and the real desktop is not touched.
+# down what they are told, so nothing is heard, and the real desktop is not touched. XDG_CONFIG_DIRS is empty, or
+# the computer's own startup programs would be started here too, and stay.
 #   nix-shell -p gjs gtk3 xvfb dbus gobject-introspection python3 dex procps --run 'bash tests/login-test.sh'
 set -euo pipefail
 echo 900 > /proc/self/oom_score_adj 2>/dev/null || true
@@ -45,10 +46,12 @@ chmod +x "$T/one.sh"
 PIDS=()
 for c in reader voice quiet off; do
   H="$T/$c"; mkdir -p "$H/home" "$H/run"; chmod 700 "$H/run"
-  env -i PATH="$T/bin:$PATH" GI_TYPELIB_PATH="${GI_TYPELIB_PATH:-}" XDG_DATA_DIRS="${XDG_DATA_DIRS:-}" LANG=C.UTF-8 HOME="$H/home" XDG_RUNTIME_DIR="$H/run" XDG_CONFIG_HOME="$H/home/.config" \
+  env -i PATH="$T/bin:$PATH" GI_TYPELIB_PATH="${GI_TYPELIB_PATH:-}" XDG_DATA_DIRS="${XDG_DATA_DIRS:-}" LANG=C.UTF-8 HOME="$H/home" XDG_RUNTIME_DIR="$H/run" XDG_CONFIG_HOME="$H/home/.config" XDG_CONFIG_DIRS="$T/none" \
     DISPLAY="$D" NO_AT_BRIDGE=1 SRC="$SRC" STANDINS="$T/bin" CASE=$c BP_SETTLE=2 BP_NO_READER=2 timeout 60 dbus-run-session -- "$T/one.sh" & PIDS+=($!)
 done
 for p in "${PIDS[@]}"; do wait "$p" || { echo "NOT OK: a log-in did not finish"; exit 1; }; done
+sleep 1; LEFT=0; for d in /proc/[0-9]*; do [ -O "$d" ] && tr '\0' '\n' 2>/dev/null < "$d/environ" | grep -q "^HOME=$T/" && LEFT=$((LEFT + 1)); done 2>/dev/null
+[ "$LEFT" = 0 ] || { echo "NOT OK: $LEFT programs of this test are still running"; exit 1; }
 python3 - "$T" <<'PY'
 import json, os, re, sys
 T = sys.argv[1]; bad = []
