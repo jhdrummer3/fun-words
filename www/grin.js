@@ -1,10 +1,10 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
-// Rise and Grin: what the app does, the same on Linux, Windows, Android and the web. It deals out a greeting, a
+// Fun Words: what the app does, the same on Linux, Windows, Android and the web. It deals out a greeting, a
 // funny saying, a quote, a Bible verse and a joke, and says what is on each page. The files main.js (Linux) and
 // app.js (the rest) show the pages and speak. Copyright (C) 2026 Carol and Josh (jhdrummer3).
 "use strict";
 const CG = (() => {
-  const NAME = "Rise and Grin", VERSION = "1.0.0";
+  const NAME = "Fun Words", VERSION = "1.1.0";
   const DAYS = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
   const MONTHS = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
   const KINDS = [["greeting", "Greeting"], ["saying", "Funny saying"], ["quote", "Quote"], ["verse", "Bible verse of the day"], ["joke", "Joke"]];
@@ -74,14 +74,14 @@ const CG = (() => {
   }
 
   const HELP = [
-    "Rise and Grin says hello when you log in to your computer. Each time you get a greeting, a funny saying, a quote, a Bible verse of the day and a joke.",
+    "Fun Words says hello when you log in to your computer. Each time you get a greeting, a funny saying, a quote, a Bible verse of the day and a joke.",
     "They are different every time. Nothing comes twice until you have heard them all.",
     "Keys: R reads it all. N brings new ones. 1 to 5 read one of them: 1 greeting, 2 funny saying, 3 quote, 4 Bible verse, 5 joke. S is settings. F1 is this help.",
     "Escape stops the reading. Escape again goes back, or closes the app. If your screen reader is reading, Control stops it.",
     "To stop it from starting when you log in, open Settings.",
     "It works without the internet, and what you hear stays on your device."
   ];
-  const START_HELP = { android: "On a phone, Android does not let an app open itself. When the phone has been turned on, Rise and Grin sends a notification, and you touch it to open the app.", web: "In a web browser it cannot start by itself. The Windows and Linux versions can." };
+  const START_HELP = { android: "On a phone, Android does not let an app open itself. When the phone has been turned on, Fun Words sends a notification, and you touch it to open the app.", web: "In a web browser it cannot start by itself. The Windows and Linux versions can." };
   const ABOUT = NAME + ", version " + VERSION + ". Copyright (C) 2026 Carol and Josh (jhdrummer3). Free software: GNU AGPL, version 3 or later. The Bible verses are from the King James Version.";
   function view(G) {
     const s = G.store.set, P = G.plat, back = { t: "button", act: "page:home", label: "Back", key: "escape" };

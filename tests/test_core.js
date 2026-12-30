@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
-// Rise and Grin. Copyright (C) 2026 Carol and Josh (jhdrummer3).
+// Fun Words. Copyright (C) 2026 Carol and Josh (jhdrummer3).
 // Checks the lists (no line twice, nothing empty) and the dealing (nothing comes twice until all were told).
 //   node tests/test_core.js [KJV.TSV.GZ]      with the Bible text, every verse is compared with it, word for word
 "use strict";

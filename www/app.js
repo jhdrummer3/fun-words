@@ -1,8 +1,8 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
-// Rise and Grin for Windows, Android and a web browser. What the app does (grin.js) is shared with Linux; this
+// Fun Words for Windows, Android and a web browser. What the app does (grin.js) is shared with Linux; this
 // file shows the pages and speaks. Copyright (C) 2026 Carol and Josh (jhdrummer3).
 "use strict";
-const $ = id => document.getElementById(id), KEY = "rise-and-grin";
+const $ = id => document.getElementById(id), KEY = "fun-words";
 // ---- The host: Windows (Electron), Android, or nothing (a web page)
 const host = (() => {
   if (window.AppHost) return window.AppHost;

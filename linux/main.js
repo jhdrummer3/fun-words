@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
-// Rise and Grin for Linux: GTK 3, run with GJS. Copyright (C) 2026 Carol and Josh (jhdrummer3).
+// Fun Words for Linux: GTK 3, run with GJS. Copyright (C) 2026 Carol and Josh (jhdrummer3).
 // What the app does (grin.js) is shared with Windows, Android and the web, in ../www. This file shows the pages,
 // speaks, and makes the app start when you log in (a file in ~/.config/autostart).
 //   --login           started by the log-in: always new lines, and it waits for the screen reader before it speaks
@@ -10,7 +10,7 @@ imports.gi.versions.Atk = "1.0";
 const { Gtk, Gdk, GLib, Gio, Atk } = imports.gi;
 const System = imports.system;
 
-const APP_ID = "org.sona.RiseAndGrin", CMD = "rise-and-grin";
+const APP_ID = "org.sona.FunWords", CMD = "fun-words";
 const HERE = GLib.path_get_dirname(System.programPath || System.programInvocationName);
 const WWW = GLib.build_filenamev([HERE, "..", "www"]);
 const SILENT = !!GLib.getenv("BP_SILENT");   // tests: no speech
@@ -41,7 +41,7 @@ function setStart(on) {
     if (!on) { if (exists(START)) GLib.unlink(START); return true; }
     const cmd = launcher(); if (!cmd) return false;
     const quoted = '"' + cmd.replace(/([\\"`$])/g, "\\$1").replace(/\\/g, "\\\\").replace(/%/g, "%%") + '"';
-    put(START, ["# Copyright (C) 2026 Carol and Josh (jhdrummer3). AGPL-3.0-or-later", "[Desktop Entry]", "Type=Application", "Name=Rise and Grin", "Comment=Says hello when you log in, with a joke and a Bible verse", "Exec=" + quoted + " --login", "TryExec=" + cmd, "Icon=" + APP_ID, "Terminal=false", ""].join("\n"));
+    put(START, ["# Copyright (C) 2026 Carol and Josh (jhdrummer3). AGPL-3.0-or-later", "[Desktop Entry]", "Type=Application", "Name=Fun Words", "Comment=Says hello when you log in, with a joke and a Bible verse", "Exec=" + quoted + " --login", "TryExec=" + cmd, "Icon=" + APP_ID, "Terminal=false", ""].join("\n"));
     return true;
   } catch (e) { logError(e, "start at log-in"); return false; }
 }
@@ -126,7 +126,7 @@ class Win {
     const G = this.G; let read = null;
     for (const e of evs || []) {
       if (e.quiet) this.hush();
-      if (e.start !== undefined && !setStart(e.start)) this.tell("Sorry, that did not work. Install Rise and Grin first, then try again.");
+      if (e.start !== undefined && !setStart(e.start)) this.tell("Sorry, that did not work. Install Fun Words first, then try again.");
       if (e.say) this.tell(e.say);
       if (e.read) read = e;
       if (e.quit) { GLib.idle_add(GLib.PRIORITY_DEFAULT, () => { this.quit(); return false; }); }
@@ -210,8 +210,8 @@ async function selfTest(w) {
 
 const at = ARGV.indexOf("--set-start");
 if (at >= 0) {
-  const v = ARGV[at + 1]; if (!["on", "off", "first"].includes(v)) { printerr("Use: rise-and-grin --set-start on, off or first"); System.exit(2); }
-  let ok = true; if (v === "first") firstStart(); else ok = setStart(v === "on"); print("Rise and Grin " + (starts() ? "starts when you log in." : "does not start when you log in.")); System.exit(ok ? 0 : 1);
+  const v = ARGV[at + 1]; if (!["on", "off", "first"].includes(v)) { printerr("Use: fun-words --set-start on, off or first"); System.exit(2); }
+  let ok = true; if (v === "first") firstStart(); else ok = setStart(v === "on"); print("Fun Words " + (starts() ? "starts when you log in." : "does not start when you log in.")); System.exit(ok ? 0 : 1);
 }
 const app = new Gtk.Application({ application_id: APP_ID, flags: Gio.ApplicationFlags.FLAGS_NONE });
 let main = null;
