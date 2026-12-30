@@ -25,7 +25,13 @@ dump() { a shell uiautomator dump /sdcard/u.xml >/dev/null 2>&1; a shell cat /sd
 a shell am start -W -n $P/.MainActivity >/dev/null; sleep 3; a shell am force-stop $P; a logcat -c   # the voice is loaded now
 a shell am start -W -n $P/.MainActivity | grep Status; sleep 16; N=$(a logcat -d | grep -c 'GoogleTTSServiceImpl: Synthesis request'); echo "pieces spoken at the start: $N"
 for _ in 1 2; do a shell input swipe 360 1000 360 300; sleep 1; done
-for _ in 1 2 3; do B=$(dump | grep -F 'text="Settings"' | grep Button | grep -o 'bounds="[^"]*"' | head -1 | tr -c '0-9\n' ' '); [ -n "$B" ] && break; sleep 1; done
-read -r x y x2 y2 <<< "$B"; a shell input tap $(((x + x2) / 2)) $(((y + y2) / 2)); sleep 2; S=$(dump); BOXES=$(grep -c 'text="Hear' <<< "$S"); LIST=$(grep -o 'One, and the next one tomorrow' <<< "$S" | head -1); echo "boxes: $BOXES, list: $LIST"
+# Taps Settings until its page is really there: the page may still be moving when its place is read.
+for _ in 1 2 3 4 5 6; do
+  S=$(dump); grep -q 'text="Hear the joke' <<< "$S" && break
+  B=$(grep -F 'text="Settings"' <<< "$S" | grep Button | grep -o 'bounds="[^"]*"' | head -1 | tr -c '0-9\n' ' '); read -r x y x2 y2 <<< "$B"
+  if [ -n "${y2:-}" ] && [ "$y2" -gt "$y" ] && [ "$y" -lt 1180 ]; then a shell input tap $(((x + x2) / 2)) $(((y + (y2 < 1190 ? y2 : 1190)) / 2)); else a shell input swipe 360 1000 360 300; fi; sleep 2
+done
+BOXES=$(grep -c 'text="Hear' <<< "$S"); LIST=$(grep 'clickable="true"' <<< "$S" | grep -o 'How many to hear each day' | head -1); echo "boxes: $BOXES, list: $LIST"
+[ -n "$LIST" ] || grep -i -E "spinner|how many|tomorrow|each day|speed of|your name" <<< "$S" | cut -c1-420
 C=$(a logcat -d | grep -c 'FATAL EXCEPTION')
 [ "$N" -ge 2 ] && [ "$N" -le 5 ] && [ "$BOXES" -ge 6 ] && [ -n "$LIST" ] && [ "$C" = 0 ] && echo "ANDROID OK after $SECONDS s" || { echo "ANDROID NOT OK, crashes: $C"; exit 1; }
